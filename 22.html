@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario</title>
+</head>
+<div id="App">
+    <form>
+        <label for="txtCod">
+            Codigo:<input type="text" id="txtCod">
+        </label>
+        <label for="txtNom">
+            Nombre:<input type="text" id="txtNom">
+        </label>
+        <label for="txtCant">
+            Cantidad:<input type="number" id="txtCant">
+        </label>
+        <label for="txtCost">
+            Costo:<input type="number" id="txtCost">
+        </label>
+        <button type="button" id="btnAdd">Agregar</button>
+        <button type="button" id="btnDel">Borrar</button>
+        <button type="button" id="btnList">Listar</button>
+        <button type="reset">Cancelar</button>
+    </form>
+    <div id="detalles"></div>
+
+</div>
+
+<body>
+    <script>
+        //Producto.js
+    class Producto{
+        constructor(codigo,nombre,cantidad,precio){
+            this.codigo = codigo;
+            this.nombre = nombre;
+            this.cantidad = cantidad;
+            this.precio = precio;
+        }
+        info(){
+            return "Codigo: " + this.codigo + " Nombre: " + this.nombre + " Cantidad: " + this.cantidad + " Precio: " + this.precio;
+        }
+        infoHtml(){
+            return `
+                <div>
+                    <h3>Codigo${this.codigo}</h3>
+                    <h4>Nombre:${this.nombre}</h4>
+                    <p>$${this.precio} (${this.cantidad})</p>
+                </div>
+            `;
+        }
+    }
+    //Inventario.js
+    class Inventario{
+        constructor(){
+                this.datos=[];
+            }
+            listar(){
+                let texto="";
+                for(let i=0; i<this.datos.length;i++){
+                    texto+=this.datos[i].infoHtml();
+                }
+                return texto;
+            }
+            buscar(codigo){
+               
+            }
+            eliminar(codigo){
+                let encontrado = -1;
+
+                for (let i = 0; i < this.datos.length; i++) {
+                    if (this.datos[i].codigo === codigo) {
+                        encontrado = i;
+                        break;
+                    }
+                }
+                if (encontrado !== -1) {
+                    for (let i = encontrado; i < this.datos.length - 1; i++) {
+                        this.datos[i] = this.datos[i + 1];
+                    }
+                    // 3. Quitamos el último elemento que quedó duplicado al final
+                    this.datos.pop();
+                    return true;
+                }
+                return false;
+            }
+            agregar(producto){
+                this.datos.push(producto);
+            }
+        }
+
+
+        // app.js
+        let miInvent=new Inventario();
+        miInvent.agregar(new Producto(1,"lapiz",10,100))
+        miInvent.agregar(new Producto(2,"pluma",12,100))
+
+        const btnList=document.getElementById("btnList");
+        const btnAdd=document.getElementById("btnAdd");
+       
+        btnAdd.addEventListener("click",()=>{
+            let codigo=document.getElementById("txtCod").value;
+            let nombre=document.getElementById("txtNom").value;
+            let cantidad=document.getElementById("txtCant").value;
+            let costo=document.getElementById("txtCost").value;
+            let producto=new Producto(codigo,nombre,cantidad,costo);
+            miInvent.agregar(producto);
+            let detalles=document.getElementById("detalles");
+            detalles.innerHTML+=`<p>Se agrego ${nombre}</p>`;
+        })
+
+       
+        btnList.addEventListener("click",()=>{
+            let detalles=document.getElementById("detalles");
+            detalles.innerHTML+=miInvent.listar();
+        })
+
+Inventario.prototype.buscar = function(codigo){
+    for(let i=0; i<this.datos.length; i++){
+        if(this.datos[i].codigo == codigo){
+            return this.datos[i];
+        }
+    }
+    return null;
+}
+
+Inventario.prototype.insertarEnPos = function(producto, pos){
+    if(pos < 0 || pos > this.datos.length){
+        return false;
+    }
+
+    this.datos.push(null); // crecer arreglo
+
+    for(let i = this.datos.length - 1; i > pos; i--){
+        this.datos[i] = this.datos[i - 1];
+    }
+
+    this.datos[pos] = producto;
+    return true;
+}
+
+Inventario.prototype.extraerPrimero = function(){
+    if(this.datos.length == 0){
+        return null;
+    }
+
+    let primero = this.datos[0];
+
+    for(let i = 0; i < this.datos.length - 1; i++){
+        this.datos[i] = this.datos[i + 1];
+    }
+
+    this.datos.pop();
+
+    return primero;
+}
+
+Inventario.prototype.agregarInicio = function(producto){
+    this.datos.push(null);
+
+    for(let i = this.datos.length - 1; i > 0; i--){
+        this.datos[i] = this.datos[i - 1];
+    }
+
+    this.datos[0] = producto;
+}
+
+const btnDel = document.getElementById("btnDel");
+
+btnDel.addEventListener("click", ()=>{
+    let codigo = document.getElementById("txtCod").value;
+    let detalles = document.getElementById("detalles");
+
+    if(miInvent.eliminar(codigo)){
+        detalles.innerHTML += `<p>Se eliminó producto con código ${codigo}</p>`;
+    } else {
+        detalles.innerHTML += `<p>No se encontró el producto</p>`;
+    }
+});
+
+btnList.addEventListener("dblclick", ()=>{
+    let codigo = document.getElementById("txtCod").value;
+    let detalles = document.getElementById("detalles");
+
+    let producto = miInvent.buscar(codigo);
+
+    if(producto){
+        detalles.innerHTML += producto.infoHtml();
+    } else {
+        detalles.innerHTML += `<p>No encontrado</p>`;
+    }
+});
+
+btnList.addEventListener("click", (e)=>{
+    if(e.altKey){
+        let detalles = document.getElementById("detalles");
+        let prod = miInvent.extraerPrimero();
+
+        if(prod){
+            detalles.innerHTML += `<p>Extraído:</p>` + prod.infoHtml();
+        } else {
+            detalles.innerHTML += `<p>Inventario vacío</p>`;
+        }
+    }
+})
+btnAdd.addEventListener("click", (e)=>{
+    if(e.ctrlKey){
+        let codigo=document.getElementById("txtCod").value;
+        let nombre=document.getElementById("txtNom").value;
+        let cantidad=document.getElementById("txtCant").value;
+        let costo=document.getElementById("txtCost").value;
+
+        let producto=new Producto(codigo,nombre,cantidad,costo);
+        miInvent.agregarInicio(producto);
+
+        let detalles=document.getElementById("detalles");
+        detalles.innerHTML+=`<p>Agregado al inicio: ${nombre}</p>`;
+    }
+});
+
+
+
+    </script>
+</body>
+</html>
